@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.datasets import router as datasets_router
+from app.api.memory import router as memory_router
 from app.api.personality import router as personality_router
 from app.api.personas import router as personas_router
 from app.core.config import settings
@@ -40,6 +41,7 @@ app.add_middleware(
 app.include_router(personas_router)
 app.include_router(datasets_router)
 app.include_router(personality_router)
+app.include_router(memory_router)
 
 
 @app.get("/api/health")
