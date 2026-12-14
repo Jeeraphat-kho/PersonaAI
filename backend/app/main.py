@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.datasets import router as datasets_router
 from app.api.personas import router as personas_router
 from app.core.config import settings
 from app.core.database import Base, engine, get_db
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(personas_router)
+app.include_router(datasets_router)
 
 
 @app.get("/api/health")
