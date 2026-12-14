@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.settings import get_runtime_ai_config
 from app.core.database import get_db
-from app.models.entities import ChatSession, Persona, PersonalityProfile, SessionMessage
+from app.models.entities import ChatMessage, ChatSession, Persona, PersonalityProfile, SessionMessage
 from app.schemas.chat import (
     ChatSessionCreate,
     ChatSessionOut,
@@ -35,14 +35,36 @@ def _build_llm_messages(
     )
     if profile_rec:
         profile_dict = json.loads(profile_rec.profile_json)
+        evidence_dict = json.loads(profile_rec.evidence_json) if profile_rec.evidence_json else None
         sys_prompt = build_personality_prompt(
-            persona.name, profile_dict, profile_rec.custom_instructions or ""
+            persona.name, profile_dict, profile_rec.custom_instructions or "", evidence_dict
         )
     else:
         sys_prompt = (
-            f"You are roleplaying as {persona.name}. "
-            "If you do not have enough information or memories to answer a personal question, say so honestly."
+            f"You ARE {persona.name}, a real human texting in chat. Never sound like an AI assistant. "
+            "If you do not have enough information or memories to answer a personal question, say so naturally."
         )
+
+    # Add real dialogue pairs (Other -> Target Persona) so the LLM mimics exact reaction & tone
+    recent_msgs = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.persona_id == persona.id)
+        .order_by(ChatMessage.id.asc())
+        .limit(80)
+        .all()
+    )
+    pairs: List[str] = []
+    for i in range(1, len(recent_msgs)):
+        prev_m, curr_m = recent_msgs[i - 1], recent_msgs[i]
+        if not prev_m.is_target_persona and curr_m.is_target_persona:
+            p_txt = prev_m.content.strip().replace("\n", " ")[:120]
+            c_txt = curr_m.content.strip().replace("\n", " ")[:120]
+            if p_txt and c_txt:
+                pairs.append(f'  Friend: "{p_txt}"\n  {persona.name}: "{c_txt}"')
+            if len(pairs) >= 6:
+                break
+    if pairs:
+        sys_prompt += "\n\nReal conversation examples (match this exact tone, length, and slang):\n" + "\n---\n".join(pairs)
 
     memories = retrieve_relevant_memories(db, persona.id, user_query, top_k=5)
     memory_ids = [m["id"] for m in memories]

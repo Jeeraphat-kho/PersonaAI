@@ -52,7 +52,11 @@ export default function DatasetsPage() {
   }
 
   async function handleConfirmImport() {
-    if (!file || !preview || personaId === "") return;
+    if (!file || !preview) return;
+    if (personaId === "") {
+      setError("Please create or select a Persona on the Dashboard first.");
+      return;
+    }
     setError(null);
     setStatusMsg("Importing messages...");
     const form = new FormData();

@@ -20,7 +20,7 @@ def _to_out(persona: Persona, record: PersonalityProfile) -> PersonalityProfileO
     profile = json.loads(record.profile_json)
     evidence = json.loads(record.evidence_json)
     prompt = build_personality_prompt(
-        persona.name, profile, record.custom_instructions or ""
+        persona.name, profile, record.custom_instructions or "", evidence
     )
     return PersonalityProfileOut(
         id=record.id,

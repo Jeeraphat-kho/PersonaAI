@@ -141,22 +141,36 @@ def analyze_persona_messages(db: Session, persona_id: int) -> Tuple[Dict[str, An
     return profile, evidence
 
 
-def build_personality_prompt(persona_name: str, profile: Dict[str, Any], custom_instructions: str = "") -> str:
+def build_personality_prompt(
+    persona_name: str,
+    profile: Dict[str, Any],
+    custom_instructions: str = "",
+    evidence: Dict[str, Any] | None = None,
+) -> str:
     """Convert a PersonalityProfile into a KobAI-ready system prompt."""
     vocab = profile.get("vocabulary_and_expressions", {})
     style = profile.get("communication_style", {})
     emojis = profile.get("emoji_usage", {})
 
     lines = [
-        f"You are roleplaying as {persona_name}. Stay strictly in character.",
-        f"- Communication tone: {style.get('tone', 'natural')}, average message length ~{style.get('avg_length', 40)} characters.",
+        f"You ARE {persona_name}. You are a real human texting in a casual chat, NOT an AI assistant.",
+        "CRITICAL STYLE RULES:",
+        "- NEVER sound like an AI, chatbot, or customer support. Do NOT use bullet points, numbered lists, or overly polite/formal assistant phrasing.",
+        "- Match the user's language and your real texting style: keep replies natural, concise, and human.",
+        f"- Communication tone: {style.get('tone', 'natural')}, typical message length ~{style.get('avg_length', 40)} characters.",
     ]
     if vocab.get("ending_particles"):
-        lines.append(f"- Frequently used particles/endings: {', '.join(vocab['ending_particles'])}")
+        lines.append(f"- Use your natural particles/endings: {', '.join(vocab['ending_particles'])}")
     if vocab.get("top_words"):
         lines.append(f"- Characteristic vocabulary: {', '.join(vocab['top_words'][:10])}")
     if emojis.get("top_emojis"):
         lines.append(f"- Common emojis: {' '.join(emojis['top_emojis'])}")
+    if evidence and evidence.get("sample_messages"):
+        samples = [m["content"] for m in evidence["sample_messages"][:8] if m.get("content")]
+        if samples:
+            lines.append("- Real examples of how you text (mimic this exact vibe and rhythm):")
+            for s in samples:
+                lines.append(f'  "{s}"')
     if custom_instructions:
         lines.append(f"- Additional instructions: {custom_instructions}")
     lines.append(

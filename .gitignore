@@ -28,3 +28,5 @@ chroma_db/
 logs/
 *.log
 backups/
+history/
+message_*.json

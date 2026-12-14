@@ -83,3 +83,33 @@ def test_zip_import_and_security_rejection():
             files={"file": ("malware.exe", b"MZ...", "application/octet-stream")},
         )
         assert bad.status_code == 400
+
+
+def test_messenger_thai_mojibake_fix():
+    # Facebook Messenger exports UTF-8 bytes as Latin-1 escaped \u00XX
+    thai_text = "สวัสดีครับ"
+    mojibake = thai_text.encode("utf-8").decode("latin-1")
+    payload = json.dumps(
+        {
+            "participants": [{"name": mojibake}],
+            "messages": [
+                {
+                    "sender_name": mojibake,
+                    "timestamp_ms": 1700000000000,
+                    "content": mojibake,
+                }
+            ],
+        },
+        ensure_ascii=True,
+    ).encode("utf-8")
+
+    with TestClient(app) as client:
+        prev = client.post(
+            "/api/datasets/preview",
+            files={"file": ("message_1.json", payload, "application/json")},
+        )
+        assert prev.status_code == 200
+        data = prev.json()
+        assert data["detected_platform"] == "messenger"
+        assert data["participants"] == ["สวัสดีครับ"]
+        assert data["sample_messages"][0]["content"] == "สวัสดีครับ"

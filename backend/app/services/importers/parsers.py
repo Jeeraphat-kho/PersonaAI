@@ -93,6 +93,14 @@ class ChatGPTParser(BaseParser):
         return results
 
 
+def _fix_messenger_mojibake(text: str) -> str:
+    """Fix Facebook Messenger JSON UTF-8-as-Latin-1 mojibake (e.g. \\u00e0\\u00b8...)."""
+    try:
+        return text.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return text
+
+
 class MessengerParser(BaseParser):
     """Parser for Facebook Messenger JSON exports."""
 
@@ -124,8 +132,8 @@ class MessengerParser(BaseParser):
             ts = _parse_timestamp(msg.get("timestamp_ms"))
             results.append(
                 ParsedMessage(
-                    sender_name=str(sender),
-                    content=str(content).strip(),
+                    sender_name=_fix_messenger_mojibake(str(sender)).strip(),
+                    content=_fix_messenger_mojibake(str(content)).strip(),
                     timestamp=ts,
                     conversation_key=conv_key,
                 )
