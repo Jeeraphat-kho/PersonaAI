@@ -6,10 +6,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.chat import router as chat_router
 from app.api.datasets import router as datasets_router
 from app.api.memory import router as memory_router
 from app.api.personality import router as personality_router
 from app.api.personas import router as personas_router
+from app.api.settings import router as settings_router
 from app.core.config import settings
 from app.core.database import Base, engine, get_db
 from app.core.logging import logger
@@ -42,6 +44,8 @@ app.include_router(personas_router)
 app.include_router(datasets_router)
 app.include_router(personality_router)
 app.include_router(memory_router)
+app.include_router(settings_router)
+app.include_router(chat_router)
 
 
 @app.get("/api/health")
